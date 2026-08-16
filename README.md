@@ -1,6 +1,6 @@
 # Nightlist
 
-A pocket cocktail book: 32 classic recipes, a "My Bar" checklist that shows what you can actually make, and pinned favorites on the home screen.
+A pocket cocktail book: 43 classic recipes, a "My Bar" checklist that shows what you can actually make, and pinned favorites on the home screen.
 
 ## Deploy to GitHub Pages
 
@@ -34,6 +34,8 @@ Open `index.html` and find the `COCKTAILS` array near the top of the `<script>` 
   steps:["Add bourbon, simple syrup, and bitters to a rocks glass with ice.", "..."]}
 ```
 
-Ingredient keys (like `"bourbon"`) must match an id in the `BAR_ITEMS` list just above it — that's what makes the "My Bar" matching work. If you use a new ingredient, add it to `BAR_ITEMS` first so it shows up as a toggle.
+Ingredient keys (like `"bourbon"`) must match an id in the `BAR_ITEMS` list just above it — that's what makes the "My Bar" matching work. If you use a new ingredient, add it to `BAR_ITEMS` first so it shows up as a toggle. Every ingredient used anywhere in `COCKTAILS` should have a matching entry in `BAR_ITEMS`, or that ingredient will never be checkable and the recipe will never show as "ready to pour."
 
 Categories currently in use (each gets its own neon color): `Whiskey`, `Gin`, `Rum`, `Tequila & Mezcal`, `Vodka`, `Brandy & Cognac`, `Sparkling`. Add a new one by adding it to `CATEGORY_COLOR` and `CATEGORY_ORDER`.
+
+Glass shapes are drawn as small SVG icons in `GLASS_SVG` rather than emoji, so they render identically everywhere instead of depending on the device's emoji set. Reuse an existing glass name (`Rocks`, `Coupe`, `Martini`, `Collins`, `Flute`, `Mule Mug`, `Hurricane`, `Wine Glass`) for a new recipe, or add a new key to `GLASS_SVG` with your own path if you need a new glass shape.

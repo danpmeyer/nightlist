@@ -64,7 +64,7 @@
   /* ---------- Top bar ---------- */
   .topbar{
     padding: calc(var(--safe-top) + 14px) 20px 12px;
-    display:flex; align-items:baseline; justify-content:space-between;
+    display:flex; flex-direction:column; align-items:center; text-align:center;
     position:sticky; top:0; z-index:20;
     background:linear-gradient(to bottom, rgba(20,8,31,0.97), rgba(20,8,31,0.88) 70%, transparent);
     backdrop-filter:blur(6px);
@@ -129,7 +129,10 @@
     border:1px solid var(--glow); opacity:0.55; pointer-events:none;
     box-shadow: 0 0 12px -2px var(--glow), inset 0 0 10px -4px var(--glow);
   }
-  .card .glass-mark{ font-size:20px; opacity:0.9; }
+  .glass-icon{ width:26px; height:26px; color:var(--glow); filter:drop-shadow(0 0 4px currentColor); display:block; }
+  .glass-icon svg{ width:100%; height:100%; display:block; }
+  .pin-icon{ width:15px; height:15px; display:block; }
+  .pin-icon svg{ width:100%; height:100%; display:block; }
   .card .c-name{
     font-family:'Caveat', cursive; font-weight:700; font-size:23px; line-height:1.05;
     color:var(--text); margin:8px 0 2px; display:block;
@@ -138,10 +141,10 @@
   .card .c-spirit{ font-size:10.5px; letter-spacing:0.08em; text-transform:uppercase; color:var(--glow); font-weight:600; }
   .card .c-meta{ font-size:11px; color:var(--text-faint); margin-top:6px; }
   .card .pin{
-    position:absolute; top:10px; right:10px; font-size:15px; line-height:1;
+    position:absolute; top:12px; right:12px; line-height:1;
     color:var(--text-faint); filter:none;
   }
-  .card .pin.active{ color:var(--pink); text-shadow:0 0 8px var(--pink); }
+  .card .pin.active{ color:var(--pink); filter:drop-shadow(0 0 6px var(--pink)); }
 
   /* grid variant */
   .grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
@@ -184,11 +187,12 @@
     background:var(--card); border:1px solid var(--hairline); border-radius:14px; padding:12px 14px;
     position:relative; text-align:left;
   }
-  .row-card .swatch{ width:6px; height:38px; border-radius:4px; background:var(--glow,var(--cyan)); box-shadow:0 0 10px var(--glow,var(--cyan)); flex:0 0 auto; }
+  .row-card .glass-icon{ width:30px; height:30px; flex:0 0 auto; }
   .row-card .rc-body{ flex:1; min-width:0; }
   .row-card .c-name{ font-size:20px; margin:0; }
   .row-card .c-spirit{ display:block; margin-top:2px; }
-  .row-card .pin{ position:static; font-size:17px; padding:4px; }
+  .row-card .pin{ position:static; padding:6px; }
+  .row-card .pin .pin-icon{ width:17px; height:17px; }
 
   /* ---------- My Bar ---------- */
   .bar-group{ margin-bottom:20px; }
@@ -252,8 +256,14 @@
     padding: 10px 22px calc(28px + var(--safe-bottom));
   }
   .sheet.show{ transform:translateY(0); }
-  .sheet-handle{ width:38px; height:4px; background:var(--hairline); border-radius:3px; margin:0 auto 14px; }
+  .sheet-dragzone{ touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab; padding-top:2px; }
+  .sheet-dragzone:active{ cursor:grabbing; }
+  .sheet-handle{ width:38px; height:4px; background:var(--hairline); border-radius:3px; margin:0 auto 14px; transition:background 0.15s; }
+  .sheet-dragzone:active .sheet-handle{ background:var(--glow, var(--hairline)); }
   .sheet-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .sheet-name-row{ display:flex; align-items:center; gap:10px; }
+  .sheet-glass-icon{ width:36px; height:36px; color:var(--glow); filter:drop-shadow(0 0 6px currentColor); flex:0 0 auto; }
+  .sheet-glass-icon svg{ width:100%; height:100%; display:block; }
   .sheet-name{
     font-family:'Caveat', cursive; font-weight:700; font-size:38px; line-height:1;
     margin:0; color:var(--text); text-shadow:0 0 14px var(--glow, var(--pink));
@@ -261,9 +271,10 @@
   .sheet-spirit{ font-size:12px; letter-spacing:0.1em; text-transform:uppercase; color:var(--glow,var(--pink)); font-weight:700; margin-top:6px; }
   .sheet-pin{
     flex:0 0 auto; width:42px; height:42px; border-radius:50%;
-    background:var(--card); border:1px solid var(--hairline); font-size:19px;
+    background:var(--card); border:1px solid var(--hairline);
     display:flex; align-items:center; justify-content:center; color:var(--text-faint);
   }
+  .sheet-pin .pin-icon{ width:19px; height:19px; }
   .sheet-pin.active{ color:var(--pink); border-color:var(--pink); box-shadow:0 0 12px -2px var(--pink); }
 
   .sheet-meta{ display:flex; gap:16px; margin:14px 0 6px; font-size:12px; color:var(--text-dim); }
@@ -409,30 +420,48 @@ const CATEGORY_COLOR = {
 };
 const CATEGORY_ORDER = ["Whiskey","Gin","Rum","Tequila & Mezcal","Vodka","Brandy & Cognac","Sparkling"];
 
-const GLASS_ICON = {
-  "Rocks":"\u{1F943}", "Coupe":"\u{1F378}", "Martini":"\u{1F378}", "Collins":"\u{1F942}",
-  "Flute":"\u{1F942}", "Mule Mug":"\u2615", "Hurricane":"\u{1F379}", "Wine Glass":"\u{1F377}"
+/* Hand-drawn glass silhouettes -- one shape per glass style used in the recipes.
+   All use currentColor so they pick up each cocktail's neon category color. */
+const GLASS_SVG = {
+  "Rocks": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4H17L15.6 20H8.4Z"/><path d="M8.7 12.5H15.3"/><rect x="10.3" y="7.6" width="3.2" height="3.2" rx="0.6"/></svg>`,
+  "Coupe": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4C4.5 9 8 12.5 12 12.5C16 12.5 19.5 9 19.5 4"/><path d="M12 12.5V19"/><path d="M8 19H16"/></svg>`,
+  "Martini": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4.5H19.5L12 13.5Z"/><path d="M12 13.5V19"/><path d="M8 19H16"/></svg>`,
+  "Collins": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="18" rx="1"/><path d="M8 9.8H16"/><path d="M10.3 3v18M13.7 3v18" stroke-width="1" opacity="0.45"/></svg>`,
+  "Flute": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3H14L12.9 17H11.1Z"/><path d="M12 17V20"/><path d="M9 20H15"/></svg>`,
+  "Mule Mug": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="6" width="11" height="14" rx="1.2"/><path d="M16 9.5C19.5 9.5 19.5 15.5 16 15.5"/></svg>`,
+  "Hurricane": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3C8 3 6.3 8 6.3 11.5C6.3 15 8.2 15.8 8.2 20H15.8C15.8 15.8 17.7 15 17.7 11.5C17.7 8 16 3 16 3"/></svg>`,
+  "Wine Glass": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5C6 10 8.5 13 12 13C15.5 13 18 10 18 4.5"/><path d="M12 13V19.5"/><path d="M8.3 19.5H15.7"/></svg>`
 };
+function glassIcon(glassName, cls){
+  return `<span class="glass-icon ${cls||''}">${GLASS_SVG[glassName] || GLASS_SVG["Coupe"]}</span>`;
+}
+const PIN_OUTLINE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5c-3 0-5.3 2.3-5.3 5.3 0 3.4 3.4 6 5.3 8.7 1.9-2.7 5.3-5.3 5.3-8.7 0-3-2.3-5.3-5.3-5.3Z"/><circle cx="12" cy="7.8" r="1.9"/><path d="M12 16.5V21.5"/></svg>`;
+const PIN_FILLED = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5c-3 0-5.3 2.3-5.3 5.3 0 3.4 3.4 6 5.3 8.7 1.9-2.7 5.3-5.3 5.3-8.7 0-3-2.3-5.3-5.3-5.3Z"/><path d="M12 16.5V21.5" fill="none"/></svg>`;
+function pinIcon(active){
+  return `<span class="pin-icon">${active ? PIN_FILLED : PIN_OUTLINE}</span>`;
+}
 
 const BAR_ITEMS = [
   { group:"Spirits", items:[
-    ["bourbon","Bourbon"], ["rye-whiskey","Rye Whiskey"], ["gin","Gin"],
+    ["bourbon","Bourbon"], ["rye-whiskey","Rye Whiskey"], ["scotch","Scotch"], ["gin","Gin"],
     ["white-rum","White Rum"], ["dark-rum","Dark Rum"], ["blanco-tequila","Blanco Tequila"],
     ["mezcal","Mezcal"], ["vodka","Vodka"], ["cognac","Cognac / Brandy"]
   ]},
   { group:"Liqueurs & Fortified Wine", items:[
     ["triple-sec","Triple Sec / Cointreau"], ["campari","Campari"], ["sweet-vermouth","Sweet Vermouth"],
     ["dry-vermouth","Dry Vermouth"], ["aperol","Aperol"], ["maraschino-liqueur","Maraschino Liqueur"],
-    ["green-chartreuse","Green Chartreuse"], ["coffee-liqueur","Coffee Liqueur"], ["creme-de-cacao","Crème de Cacao"],
-    ["creme-de-cassis","Crème de Cassis"], ["benedictine","Bénédictine"]
+    ["green-chartreuse","Green Chartreuse"], ["creme-de-violette","Crème de Violette"], ["coffee-liqueur","Coffee Liqueur"],
+    ["creme-de-cacao","Crème de Cacao"], ["creme-de-cassis","Crème de Cassis"], ["benedictine","Bénédictine"],
+    ["drambuie","Drambuie"], ["amaretto","Amaretto"]
   ]},
   { group:"Mixers, Juices & Bitters", items:[
-    ["simple-syrup","Simple Syrup"], ["honey-syrup","Honey Syrup"], ["lemon-juice","Fresh Lemon Juice"],
-    ["lime-juice","Fresh Lime Juice"], ["orange-juice","Orange Juice"], ["pineapple-juice","Pineapple Juice"],
-    ["cranberry-juice","Cranberry Juice"], ["grapefruit-juice","Grapefruit Juice"], ["angostura-bitters","Angostura Bitters"],
+    ["simple-syrup","Simple Syrup"], ["honey-syrup","Honey Syrup"], ["raspberry-syrup","Raspberry Syrup"],
+    ["orgeat","Orgeat"], ["lemon-juice","Fresh Lemon Juice"], ["lime-juice","Fresh Lime Juice"],
+    ["orange-juice","Orange Juice"], ["pineapple-juice","Pineapple Juice"], ["cranberry-juice","Cranberry Juice"],
+    ["grapefruit-juice","Grapefruit Juice"], ["peach-nectar","Peach Nectar"], ["angostura-bitters","Angostura Bitters"],
     ["soda-water","Soda Water"], ["ginger-beer","Ginger Beer"], ["grenadine","Grenadine"],
-    ["coconut-cream","Coconut Cream"], ["cream","Heavy Cream"], ["sparkling-wine","Sparkling Wine"],
-    ["absinthe","Absinthe"]
+    ["coconut-cream","Coconut Cream"], ["cream","Heavy Cream"], ["egg-white","Egg White"],
+    ["espresso","Fresh Espresso"], ["sparkling-wine","Sparkling Wine"], ["absinthe","Absinthe"]
   ]}
 ];
 const BAR_LABELS = Object.fromEntries(BAR_ITEMS.flatMap(g=>g.items));
@@ -462,6 +491,14 @@ const COCKTAILS = [
     ingredients:[["bourbon","2.5 oz"],["simple-syrup","1/2 oz"]],
     garnish:"Big mint sprig",
     steps:["Press a handful of mint gently in the bottom of the glass \u2014 no need to shred it.","Add bourbon and simple syrup, then pack the glass with crushed ice.","Stir until the outside frosts over.","Top with more crushed ice and a fresh mint sprig."]},
+  {id:"rusty-nail", name:"Rusty Nail", category:"Whiskey", glass:"Rocks",
+    ingredients:[["scotch","1.5 oz"],["drambuie","0.75 oz"]],
+    garnish:"Lemon peel",
+    steps:["Build scotch and Drambuie over ice in a rocks glass.","Stir gently to combine.","Garnish with a lemon peel."]},
+  {id:"godfather", name:"Godfather", category:"Whiskey", glass:"Rocks",
+    ingredients:[["scotch","2 oz"],["amaretto","0.5 oz"]],
+    garnish:"None",
+    steps:["Build scotch and amaretto over ice in a rocks glass.","Stir gently to combine."]},
 
   {id:"martini", name:"Martini", category:"Gin", glass:"Martini",
     ingredients:[["gin","2.5 oz"],["dry-vermouth","0.5 oz"]],
@@ -491,6 +528,18 @@ const COCKTAILS = [
     ingredients:[["gin","2 oz"],["lemon-juice","0.75 oz"],["honey-syrup","0.75 oz"]],
     garnish:"Lemon twist",
     steps:["Shake gin, lemon juice, and honey syrup with ice.","Strain into a chilled coupe.","Garnish with a lemon twist."]},
+  {id:"aviation", name:"Aviation", category:"Gin", glass:"Coupe",
+    ingredients:[["gin","2 oz"],["maraschino-liqueur","0.5 oz"],["creme-de-violette","0.25 oz"],["lemon-juice","0.75 oz"]],
+    garnish:"Cherry",
+    steps:["Shake all ingredients hard with ice.","Strain into a chilled coupe.","Garnish with a cherry."]},
+  {id:"southside", name:"Southside", category:"Gin", glass:"Coupe",
+    ingredients:[["gin","2 oz"],["lime-juice","0.75 oz"],["simple-syrup","0.75 oz"]],
+    garnish:"Mint sprig",
+    steps:["Shake gin, lime juice, and simple syrup with a few mint leaves, hard, with ice.","Strain into a chilled coupe.","Garnish with a mint sprig."]},
+  {id:"clover-club", name:"Clover Club", category:"Gin", glass:"Coupe",
+    ingredients:[["gin","2 oz"],["lemon-juice","0.75 oz"],["raspberry-syrup","0.5 oz"],["egg-white","0.5 oz"]],
+    garnish:"Raspberry",
+    steps:["Dry-shake gin, lemon juice, raspberry syrup, and egg white with no ice to build the foam.","Add ice and shake hard again.","Strain into a chilled coupe and garnish with a raspberry."]},
 
   {id:"daiquiri", name:"Daiquiri", category:"Rum", glass:"Coupe",
     ingredients:[["white-rum","2 oz"],["lime-juice","1 oz"],["simple-syrup","3/4 oz"]],
@@ -512,6 +561,14 @@ const COCKTAILS = [
     ingredients:[["white-rum","2 oz"],["maraschino-liqueur","0.5 oz"],["grapefruit-juice","0.75 oz"],["lime-juice","0.5 oz"]],
     garnish:"None",
     steps:["Shake all ingredients hard with ice.","Strain into a chilled coupe."]},
+  {id:"jungle-bird", name:"Jungle Bird", category:"Rum", glass:"Rocks",
+    ingredients:[["dark-rum","1.5 oz"],["campari","0.75 oz"],["pineapple-juice","1.5 oz"],["lime-juice","0.5 oz"],["simple-syrup","0.5 oz"]],
+    garnish:"Pineapple wedge",
+    steps:["Shake all ingredients hard with ice.","Strain into a rocks glass over fresh ice.","Garnish with a pineapple wedge."]},
+  {id:"mai-tai", name:"Mai Tai", category:"Rum", glass:"Hurricane",
+    ingredients:[["dark-rum","1.5 oz"],["triple-sec","0.5 oz"],["orgeat","0.5 oz"],["lime-juice","0.75 oz"],["simple-syrup","0.25 oz"]],
+    garnish:"Mint sprig & lime wheel",
+    steps:["Shake all ingredients hard with ice.","Pour unstrained into a hurricane or rocks glass over crushed ice.","Garnish with mint and a lime wheel."]},
 
   {id:"margarita", name:"Margarita", category:"Tequila & Mezcal", glass:"Rocks",
     ingredients:[["blanco-tequila","2 oz"],["triple-sec","1 oz"],["lime-juice","1 oz"]],
@@ -529,6 +586,10 @@ const COCKTAILS = [
     ingredients:[["mezcal","1 oz"],["campari","1 oz"],["sweet-vermouth","1 oz"]],
     garnish:"Orange peel",
     steps:["Stir all ingredients with ice.","Strain into a rocks glass over fresh ice.","Garnish with an orange peel."]},
+  {id:"el-diablo", name:"El Diablo", category:"Tequila & Mezcal", glass:"Collins",
+    ingredients:[["blanco-tequila","1.5 oz"],["creme-de-cassis","0.5 oz"],["lime-juice","0.5 oz"],["ginger-beer","top"]],
+    garnish:"Lime wheel",
+    steps:["Build tequila, crème de cassis, and lime juice in a collins glass with ice.","Top with ginger beer and stir gently.","Garnish with a lime wheel."]},
 
   {id:"cosmopolitan", name:"Cosmopolitan", category:"Vodka", glass:"Martini",
     ingredients:[["vodka","1.5 oz"],["triple-sec","0.5 oz"],["lime-juice","0.5 oz"],["cranberry-juice","0.5 oz"]],
@@ -546,6 +607,10 @@ const COCKTAILS = [
     ingredients:[["vodka","2 oz"],["coffee-liqueur","1 oz"],["cream","1 oz"]],
     garnish:"None",
     steps:["Build vodka and coffee liqueur over ice in a rocks glass.","Float the cream on top.","Stir gently just before drinking."]},
+  {id:"espresso-martini", name:"Espresso Martini", category:"Vodka", glass:"Martini",
+    ingredients:[["vodka","1.5 oz"],["coffee-liqueur","1 oz"],["espresso","1 oz"],["simple-syrup","0.25 oz"]],
+    garnish:"Coffee beans",
+    steps:["Shake all ingredients hard with ice until well chilled and foamy.","Strain into a chilled martini glass.","Garnish with a few coffee beans."]},
 
   {id:"sidecar", name:"Sidecar", category:"Brandy & Cognac", glass:"Coupe",
     ingredients:[["cognac","2 oz"],["triple-sec","0.75 oz"],["lemon-juice","0.75 oz"]],
@@ -559,6 +624,10 @@ const COCKTAILS = [
     ingredients:[["rye-whiskey","0.75 oz"],["cognac","0.75 oz"],["sweet-vermouth","0.75 oz"],["benedictine","0.25 oz"],["angostura-bitters","2 dash"]],
     garnish:"Lemon twist",
     steps:["Stir all ingredients with ice until chilled.","Strain into a rocks glass over fresh ice.","Garnish with a lemon twist."]},
+  {id:"between-the-sheets", name:"Between the Sheets", category:"Brandy & Cognac", glass:"Coupe",
+    ingredients:[["cognac","1 oz"],["white-rum","1 oz"],["triple-sec","1 oz"],["lemon-juice","0.75 oz"]],
+    garnish:"Lemon twist",
+    steps:["Shake all ingredients hard with ice.","Strain into a chilled coupe.","Garnish with a lemon twist."]},
 
   {id:"aperol-spritz", name:"Aperol Spritz", category:"Sparkling", glass:"Wine Glass",
     ingredients:[["aperol","3 oz"],["sparkling-wine","3 oz"],["soda-water","splash"]],
@@ -571,7 +640,11 @@ const COCKTAILS = [
   {id:"kir-royale", name:"Kir Royale", category:"Sparkling", glass:"Flute",
     ingredients:[["creme-de-cassis","0.5 oz"],["sparkling-wine","top"]],
     garnish:"None",
-    steps:["Pour crème de cassis into a champagne flute.","Top slowly with sparkling wine."]}
+    steps:["Pour crème de cassis into a champagne flute.","Top slowly with sparkling wine."]},
+  {id:"bellini", name:"Bellini", category:"Sparkling", glass:"Flute",
+    ingredients:[["peach-nectar","2 oz"],["sparkling-wine","4 oz"]],
+    garnish:"None",
+    steps:["Pour peach nectar into a champagne flute.","Top slowly with sparkling wine and stir gently."]}
 ];
 
 /* ============================= STATE ============================= */
@@ -592,15 +665,14 @@ function missingFor(cocktail, bar){
 function cardHTML(c, bar){
   const missing = missingFor(c, bar);
   const color = CATEGORY_COLOR[c.category];
-  const glass = GLASS_ICON[c.glass] || "\u{1F378}";
   const isFav = store.favs.has(c.id);
   const metaText = missing.length===0 ? "ready to pour" : (missing.length===1 ? "missing 1" : missing.length+" to grab");
   return `<button class="card" style="--glow:${color}" data-open="${c.id}">
-      <span class="glass-mark">${glass}</span>
+      ${glassIcon(c.glass)}
       <span class="c-name">${c.name}</span>
       <span class="c-spirit">${c.category}</span>
       <div class="c-meta">${metaText}</div>
-      <span class="pin ${isFav?'active':''}" data-pin="${c.id}">${isFav?'\u{1F4CC}':'\u{1F4CD}'}</span>
+      <span class="pin ${isFav?'active':''}" data-pin="${c.id}">${pinIcon(isFav)}</span>
     </button>`;
 }
 
@@ -610,12 +682,12 @@ function rowHTML(c, bar){
   const isFav = store.favs.has(c.id);
   const metaText = missing.length===0 ? "Ready to pour" : (missing.length===1 ? "Missing 1 item" : `Missing ${missing.length} items`);
   return `<button class="row-card" style="--glow:${color}" data-open="${c.id}">
-      <span class="swatch"></span>
+      ${glassIcon(c.glass)}
       <span class="rc-body">
         <span class="c-name" style="display:block;">${c.name}</span>
         <span class="c-spirit">${c.category} \u00b7 ${metaText}</span>
       </span>
-      <span class="pin ${isFav?'active':''}" data-pin="${c.id}">${isFav?'\u{1F4CC}':'\u{1F4CD}'}</span>
+      <span class="pin ${isFav?'active':''}" data-pin="${c.id}">${pinIcon(isFav)}</span>
     </button>`;
 }
 
@@ -629,7 +701,7 @@ function renderHome(){
   document.getElementById('favCount').textContent = favList.length + (favList.length===1?' pinned':' pinned');
   document.getElementById('favScroll').innerHTML = favList.length
     ? favList.map(c=>cardHTML(c, bar)).join('')
-    : `<div class="empty-note">No pins yet. Open any cocktail and tap <b>&#128205; Pin to home</b> to keep it here.</div>`;
+    : `<div class="empty-note">No pins yet. Open any cocktail and tap the <b>pin icon</b> to keep it here.</div>`;
 
   const canMake = COCKTAILS.filter(c=>missingFor(c,bar).length===0);
   document.getElementById('canMakeSub').textContent = bar.size===0
@@ -726,7 +798,6 @@ function openSheet(id){
   const missing = missingFor(c, bar);
   const isFav = store.favs.has(c.id);
   const color = CATEGORY_COLOR[c.category];
-  const glass = GLASS_ICON[c.glass] || "\u{1F378}";
 
   let statusHTML;
   if(missing.length===0) statusHTML = `<span class="status-pill can">Ready to pour</span>`;
@@ -735,14 +806,19 @@ function openSheet(id){
 
   sheetEl.style.setProperty('--glow', color);
   sheetEl.innerHTML = `
-    <div class="sheet-handle"></div>
-    <div class="sheet-top">
-      <div>
-        <div class="sheet-name">${glass} ${c.name}</div>
-        <div class="sheet-spirit">${c.category} \u00b7 ${c.glass} glass</div>
-        ${statusHTML}
+    <div class="sheet-dragzone" id="sheetDragzone">
+      <div class="sheet-handle"></div>
+      <div class="sheet-top">
+        <div>
+          <div class="sheet-name-row">
+            <span class="sheet-glass-icon">${GLASS_SVG[c.glass] || GLASS_SVG["Coupe"]}</span>
+            <div class="sheet-name">${c.name}</div>
+          </div>
+          <div class="sheet-spirit">${c.category} \u00b7 ${c.glass} glass</div>
+          ${statusHTML}
+        </div>
+        <button class="sheet-pin ${isFav?'active':''}" id="sheetPinBtn">${pinIcon(isFav)}</button>
       </div>
-      <button class="sheet-pin ${isFav?'active':''}" id="sheetPinBtn">${isFav?'\u{1F4CC}':'\u{1F4CD}'}</button>
     </div>
 
     <div class="ticket">
@@ -770,15 +846,57 @@ function openSheet(id){
     renderHome();
   });
 
+  bindDragToClose(document.getElementById('sheetDragzone'));
+
   overlayEl.classList.add('show');
   sheetEl.classList.add('show');
 }
 
 function closeSheet(){
+  sheetEl.style.transition = '';
+  sheetEl.style.transform = '';
   overlayEl.classList.remove('show');
   sheetEl.classList.remove('show');
 }
 overlayEl.addEventListener('click', closeSheet);
+
+/* Drag the handle (or the whole header area) down to dismiss the sheet,
+   the way a native iOS sheet works. A short tap that doesn't move much
+   still just leaves the sheet open, so it never fights with the pin button. */
+function bindDragToClose(dragzone){
+  if(!dragzone) return;
+  let startY = 0, deltaY = 0, dragging = false;
+
+  function onDown(e){
+    if(e.target.closest('#sheetPinBtn')) return;
+    dragging = true;
+    startY = e.clientY;
+    deltaY = 0;
+    sheetEl.style.transition = 'none';
+    dragzone.setPointerCapture && e.pointerId!=null && dragzone.setPointerCapture(e.pointerId);
+  }
+  function onMove(e){
+    if(!dragging) return;
+    deltaY = Math.max(0, e.clientY - startY);
+    sheetEl.style.transform = `translateY(${deltaY}px)`;
+  }
+  function onUp(){
+    if(!dragging) return;
+    dragging = false;
+    sheetEl.style.transition = 'transform 0.25s cubic-bezier(.2,.8,.2,1)';
+    if(deltaY > 110){
+      closeSheet();
+    } else {
+      sheetEl.style.transform = 'translateY(0)';
+      setTimeout(()=>{ sheetEl.style.transition=''; sheetEl.style.transform=''; }, 260);
+    }
+  }
+
+  dragzone.addEventListener('pointerdown', onDown);
+  dragzone.addEventListener('pointermove', onMove);
+  dragzone.addEventListener('pointerup', onUp);
+  dragzone.addEventListener('pointercancel', onUp);
+}
 
 function bindCardEvents(scope){
   scope.querySelectorAll('[data-open]').forEach(el=>{
