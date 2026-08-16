@@ -105,6 +105,9 @@
     font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--text-faint);
     border:1px solid var(--hairline); border-radius:20px; padding:3px 9px;
   }
+  button.count-chip{ transition:color 0.15s, border-color 0.15s; }
+  button.count-chip:active{ opacity:0.7; }
+  button.count-chip.expanded{ color:var(--bg); background:var(--text-dim); border-color:var(--text-dim); }
 
   /* ---------- Horizontal scroller ---------- */
   .hscroll{
@@ -317,6 +320,20 @@
   }
   .step p{ margin:0; font-size:14.5px; line-height:1.5; color:var(--text); }
 
+  .lore{
+    margin-top:22px; padding:16px 16px 16px 18px;
+    border-left:3px solid var(--glow, var(--pink));
+    background:linear-gradient(120deg, rgba(255,255,255,0.03), transparent);
+  }
+  .lore-label{
+    font-size:10.5px; letter-spacing:0.14em; text-transform:uppercase; color:var(--glow, var(--pink));
+    font-weight:700; margin-bottom:6px;
+  }
+  .lore p{
+    margin:0; font-family:'Caveat', cursive; font-weight:500; font-size:19px; line-height:1.35;
+    color:var(--text-dim);
+  }
+
   .sheet-close-area{ height:6px; }
 
   @media (min-width:600px){
@@ -344,7 +361,7 @@
       <div class="section" id="favSection">
         <div class="section-head">
           <p class="section-title"><span class="bulb" style="color:var(--pink)"></span>On the House</p>
-          <span class="count-chip" id="favCount">0 pinned</span>
+          <button class="count-chip" id="favCount"></button>
         </div>
         <div id="favScroll" class="hscroll"></div>
       </div>
@@ -352,6 +369,7 @@
       <div class="section">
         <div class="section-head">
           <p class="section-title"><span class="bulb" style="color:var(--lime)"></span>You Can Make</p>
+          <span class="count-chip" id="canMakeCount"></span>
         </div>
         <p class="section-sub" id="canMakeSub">Check off what's in your bar to see this fill up.</p>
         <div id="canMakeGrid" class="grid" style="margin-top:12px;"></div>
@@ -360,7 +378,7 @@
       <div class="section">
         <div class="section-head">
           <p class="section-title"><span class="bulb" style="color:var(--amber)"></span>Almost There</p>
-          <span class="count-chip" id="almostCount">missing 1 item</span>
+          <button class="count-chip" id="almostCount"></button>
         </div>
         <div id="almostScroll" class="hscroll"></div>
       </div>
@@ -423,14 +441,14 @@ const CATEGORY_ORDER = ["Whiskey","Gin","Rum","Tequila & Mezcal","Vodka","Brandy
 /* Hand-drawn glass silhouettes -- one shape per glass style used in the recipes.
    All use currentColor so they pick up each cocktail's neon category color. */
 const GLASS_SVG = {
-  "Rocks": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4H17L15.6 20H8.4Z"/><path d="M8.7 12.5H15.3"/><rect x="10.3" y="7.6" width="3.2" height="3.2" rx="0.6"/></svg>`,
-  "Coupe": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4C4.5 9 8 12.5 12 12.5C16 12.5 19.5 9 19.5 4"/><path d="M12 12.5V19"/><path d="M8 19H16"/></svg>`,
-  "Martini": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4.5H19.5L12 13.5Z"/><path d="M12 13.5V19"/><path d="M8 19H16"/></svg>`,
-  "Collins": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="18" rx="1"/><path d="M8 9.8H16"/><path d="M10.3 3v18M13.7 3v18" stroke-width="1" opacity="0.45"/></svg>`,
-  "Flute": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3H14L12.9 17H11.1Z"/><path d="M12 17V20"/><path d="M9 20H15"/></svg>`,
-  "Mule Mug": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="6" width="11" height="14" rx="1.2"/><path d="M16 9.5C19.5 9.5 19.5 15.5 16 15.5"/></svg>`,
-  "Hurricane": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3C8 3 6.3 8 6.3 11.5C6.3 15 8.2 15.8 8.2 20H15.8C15.8 15.8 17.7 15 17.7 11.5C17.7 8 16 3 16 3"/></svg>`,
-  "Wine Glass": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5C6 10 8.5 13 12 13C15.5 13 18 10 18 4.5"/><path d="M12 13V19.5"/><path d="M8.3 19.5H15.7"/></svg>`
+  "Rocks": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4H17L15.6 20H8.4Z"/><path d="M8.7 12.5H15.3"/><rect x="10.3" y="7.6" width="3.2" height="3.2" rx="0.6"/></svg>`,
+  "Coupe": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4C4.5 9 8 12.5 12 12.5C16 12.5 19.5 9 19.5 4Z"/><path d="M12 12.5V19"/><path d="M8 19H16"/></svg>`,
+  "Martini": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4.5H19.5L12 13.5Z"/><path d="M12 13.5V19"/><path d="M8 19H16"/></svg>`,
+  "Collins": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="18" rx="1"/><path d="M8 9.8H16"/><path d="M10.3 3v18M13.7 3v18" stroke-width="1" opacity="0.45"/></svg>`,
+  "Flute": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3H14L12.9 17H11.1Z"/><path d="M12 17V20"/><path d="M9 20H15"/></svg>`,
+  "Mule Mug": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="6" width="11" height="14" rx="1.2"/><path d="M16 9.5C19.5 9.5 19.5 15.5 16 15.5"/></svg>`,
+  "Hurricane": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3C8 3 6.3 8 6.3 11.5C6.3 15 8.2 15.8 8.2 20H15.8C15.8 15.8 17.7 15 17.7 11.5C17.7 8 16 3 16 3Z"/></svg>`,
+  "Wine Glass": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5C6 10 8.5 13 12 13C15.5 13 18 10 18 4.5Z"/><path d="M12 13V19.5"/><path d="M8.3 19.5H15.7"/></svg>`
 };
 function glassIcon(glassName, cls){
   return `<span class="glass-icon ${cls||''}">${GLASS_SVG[glassName] || GLASS_SVG["Coupe"]}</span>`;
@@ -470,181 +488,224 @@ const COCKTAILS = [
   {id:"old-fashioned", name:"Old Fashioned", category:"Whiskey", glass:"Rocks",
     ingredients:[["bourbon","2 oz"],["simple-syrup","1/4 oz"],["angostura-bitters","2 dash"]],
     garnish:"Orange peel",
-    steps:["Add bourbon, simple syrup, and bitters to a rocks glass with ice.","Stir until well chilled.","Garnish with an orange peel."]},
+    steps:["Add bourbon, simple syrup, and bitters to a rocks glass with ice.","Stir until well chilled.","Garnish with an orange peel."],
+    lore:"The original cocktail template, dating to the early 1800s: spirit, sugar, bitters, water. When fancier mixed drinks came along, regulars started asking for their whiskey made the “old-fashioned” way, and the name stuck for good."},
   {id:"manhattan", name:"Manhattan", category:"Whiskey", glass:"Coupe",
     ingredients:[["rye-whiskey","2 oz"],["sweet-vermouth","1 oz"],["angostura-bitters","2 dash"]],
     garnish:"Maraschino cherry",
-    steps:["Stir rye, sweet vermouth, and bitters with ice until very cold.","Strain into a chilled coupe.","Garnish with a cherry."]},
+    steps:["Stir rye, sweet vermouth, and bitters with ice until very cold.","Strain into a chilled coupe.","Garnish with a cherry."],
+    lore:"Bar legend ties it to a party at Manhattan's own club in the 1870s, though the story is probably more myth than fact. Either way, it became the drink for people who wanted their whiskey dressed up but still serious."},
   {id:"whiskey-sour", name:"Whiskey Sour", category:"Whiskey", glass:"Rocks",
     ingredients:[["bourbon","2 oz"],["lemon-juice","3/4 oz"],["simple-syrup","3/4 oz"]],
     garnish:"Orange wheel & cherry",
-    steps:["Shake bourbon, lemon juice, and simple syrup hard with ice.","Strain into a rocks glass over fresh ice.","Garnish with an orange wheel and cherry."]},
+    steps:["Shake bourbon, lemon juice, and simple syrup hard with ice.","Strain into a rocks glass over fresh ice.","Garnish with an orange wheel and cherry."],
+    lore:"One of the oldest drink shapes there is — spirit, citrus, sugar was standard issue on 19th-century sailing ships to keep scurvy at bay. Bartenders kept the format long after the health case stopped mattering."},
   {id:"sazerac", name:"Sazerac", category:"Whiskey", glass:"Rocks",
     ingredients:[["rye-whiskey","2 oz"],["simple-syrup","1/4 oz"],["angostura-bitters","3 dash"],["absinthe","barspoon, rinse"]],
     garnish:"Lemon peel",
-    steps:["Rinse a chilled rocks glass with absinthe and discard the excess.","Stir rye, simple syrup, and bitters with ice until cold.","Strain into the prepared glass.","Twist a lemon peel over the top and discard the peel."]},
+    steps:["Rinse a chilled rocks glass with absinthe and discard the excess.","Stir rye, simple syrup, and bitters with ice until cold.","Strain into the prepared glass.","Twist a lemon peel over the top and discard the peel."],
+    lore:"New Orleans' claim to cocktail fame, built around Peychaud's bitters and a ritual absinthe rinse of the glass. It's less a drink than a small ceremony you perform before you drink it."},
   {id:"boulevardier", name:"Boulevardier", category:"Whiskey", glass:"Rocks",
     ingredients:[["bourbon","1.5 oz"],["campari","1 oz"],["sweet-vermouth","1 oz"]],
     garnish:"Orange peel",
-    steps:["Stir all ingredients with ice until chilled.","Strain into a rocks glass over fresh ice.","Garnish with an orange peel."]},
+    steps:["Stir all ingredients with ice until chilled.","Strain into a rocks glass over fresh ice.","Garnish with an orange peel."],
+    lore:"A 1920s Paris invention for homesick Americans who wanted a Negroni with a little more backbone — swap the gin for bourbon and the drink gets noticeably warmer."},
   {id:"mint-julep", name:"Mint Julep", category:"Whiskey", glass:"Rocks",
     ingredients:[["bourbon","2.5 oz"],["simple-syrup","1/2 oz"]],
     garnish:"Big mint sprig",
-    steps:["Press a handful of mint gently in the bottom of the glass \u2014 no need to shred it.","Add bourbon and simple syrup, then pack the glass with crushed ice.","Stir until the outside frosts over.","Top with more crushed ice and a fresh mint sprig."]},
+    steps:["Press a handful of mint gently in the bottom of the glass \u2014 no need to shred it.","Add bourbon and simple syrup, then pack the glass with crushed ice.","Stir until the outside frosts over.","Top with more crushed ice and a fresh mint sprig."],
+    lore:"Kentucky's warm-weather ritual: crushed ice and bruised mint packed into a frosted cup. Traditionally sipped slow on a porch, or very fast in the stands at the Derby."},
   {id:"rusty-nail", name:"Rusty Nail", category:"Whiskey", glass:"Rocks",
     ingredients:[["scotch","1.5 oz"],["drambuie","0.75 oz"]],
     garnish:"Lemon peel",
-    steps:["Build scotch and Drambuie over ice in a rocks glass.","Stir gently to combine.","Garnish with a lemon peel."]},
+    steps:["Build scotch and Drambuie over ice in a rocks glass.","Stir gently to combine.","Garnish with a lemon peel."],
+    lore:"A Scotch-and-Drambuie two-hander from the mid-century supper-club era, said to be named for the stir stick bartenders sometimes used — occasionally an actual rusty nail."},
   {id:"godfather", name:"Godfather", category:"Whiskey", glass:"Rocks",
     ingredients:[["scotch","2 oz"],["amaretto","0.5 oz"]],
     garnish:"None",
-    steps:["Build scotch and amaretto over ice in a rocks glass.","Stir gently to combine."]},
+    steps:["Build scotch and amaretto over ice in a rocks glass.","Stir gently to combine."],
+    lore:"Simple, strong, and named for the movie it was probably being drunk alongside in dim steakhouse bars of the 1970s. Two ingredients, no apologies."},
 
   {id:"martini", name:"Martini", category:"Gin", glass:"Martini",
     ingredients:[["gin","2.5 oz"],["dry-vermouth","0.5 oz"]],
     garnish:"Olive or lemon twist",
-    steps:["Stir gin and dry vermouth with plenty of ice until very cold.","Strain into a chilled martini glass.","Garnish with an olive or a lemon twist."]},
+    steps:["Stir gin and dry vermouth with plenty of ice until very cold.","Strain into a chilled martini glass.","Garnish with an olive or a lemon twist."],
+    lore:"The most argued-over drink in the book — gin or vodka, wet or dry, shaken or stirred. Every generation seems to insist it finally found the one correct version."},
   {id:"negroni", name:"Negroni", category:"Gin", glass:"Rocks",
     ingredients:[["gin","1 oz"],["campari","1 oz"],["sweet-vermouth","1 oz"]],
     garnish:"Orange peel",
-    steps:["Stir all ingredients with ice.","Strain into a rocks glass over fresh ice.","Garnish with an orange peel."]},
+    steps:["Stir all ingredients with ice.","Strain into a rocks glass over fresh ice.","Garnish with an orange peel."],
+    lore:"Said to have been born in Florence around 1919, when Count Camillo Negroni asked his bartender to strengthen his Americano with gin instead of soda. Bitter, bright, unmistakably Italian."},
   {id:"tom-collins", name:"Tom Collins", category:"Gin", glass:"Collins",
     ingredients:[["gin","2 oz"],["lemon-juice","1 oz"],["simple-syrup","3/4 oz"],["soda-water","top"]],
     garnish:"Lemon wheel",
-    steps:["Shake gin, lemon juice, and simple syrup with ice.","Strain into a collins glass over ice.","Top with soda water and garnish with a lemon wheel."]},
+    steps:["Shake gin, lemon juice, and simple syrup with ice.","Strain into a collins glass over ice.","Top with soda water and garnish with a lemon wheel."],
+    lore:"Named after a 19th-century prank where people were sent around town asking bars if anyone had seen a man named Tom Collins who'd supposedly been badmouthing them. The joke faded; the drink didn't."},
   {id:"gimlet", name:"Gimlet", category:"Gin", glass:"Coupe",
     ingredients:[["gin","2 oz"],["lime-juice","1 oz"],["simple-syrup","3/4 oz"]],
     garnish:"Lime wheel",
-    steps:["Shake all ingredients hard with ice.","Strain into a chilled coupe or rocks glass.","Garnish with a lime wheel."]},
+    steps:["Shake all ingredients hard with ice.","Strain into a chilled coupe or rocks glass.","Garnish with a lime wheel."],
+    lore:"British naval lore credits it to a ship's surgeon who spiked the lime juice sailors were already drinking for scurvy with a ration of gin. Raymond Chandler's detective Marlowe later made it a literary staple."},
   {id:"french-75", name:"French 75", category:"Gin", glass:"Flute",
     ingredients:[["gin","1.5 oz"],["lemon-juice","0.5 oz"],["simple-syrup","0.5 oz"],["sparkling-wine","top"]],
     garnish:"Lemon twist",
-    steps:["Shake gin, lemon juice, and simple syrup with ice.","Strain into a champagne flute.","Top slowly with sparkling wine and garnish with a lemon twist."]},
+    steps:["Shake gin, lemon juice, and simple syrup with ice.","Strain into a champagne flute.","Top slowly with sparkling wine and garnish with a lemon twist."],
+    lore:"Named for the French 75mm field gun of World War I, for the kick it packs. Dressing gin up in sparkling wine makes it go down easier than it has any right to."},
   {id:"last-word", name:"Last Word", category:"Gin", glass:"Coupe",
     ingredients:[["gin","0.75 oz"],["green-chartreuse","0.75 oz"],["maraschino-liqueur","0.75 oz"],["lime-juice","0.75 oz"]],
     garnish:"None",
-    steps:["Shake all four ingredients \u2014 equal parts \u2014 hard with ice.","Strain into a chilled coupe."]},
+    steps:["Shake all four ingredients \u2014 equal parts \u2014 hard with ice.","Strain into a chilled coupe."],
+    lore:"A Prohibition-era Detroit creation that all but vanished for decades until bartenders rediscovered it in the 2000s. Four equal parts, no room to hide a mistake."},
   {id:"bees-knees", name:"Bee's Knees", category:"Gin", glass:"Coupe",
     ingredients:[["gin","2 oz"],["lemon-juice","0.75 oz"],["honey-syrup","0.75 oz"]],
     garnish:"Lemon twist",
-    steps:["Shake gin, lemon juice, and honey syrup with ice.","Strain into a chilled coupe.","Garnish with a lemon twist."]},
+    steps:["Shake gin, lemon juice, and honey syrup with ice.","Strain into a chilled coupe.","Garnish with a lemon twist."],
+    lore:"A Prohibition-era fix for rough bathtub gin — honey and lemon smoothed over the bad edges, and the name borrowed 1920s slang for “the best.”"},
   {id:"aviation", name:"Aviation", category:"Gin", glass:"Coupe",
     ingredients:[["gin","2 oz"],["maraschino-liqueur","0.5 oz"],["creme-de-violette","0.25 oz"],["lemon-juice","0.75 oz"]],
     garnish:"Cherry",
-    steps:["Shake all ingredients hard with ice.","Strain into a chilled coupe.","Garnish with a cherry."]},
+    steps:["Shake all ingredients hard with ice.","Strain into a chilled coupe.","Garnish with a cherry."],
+    lore:"Pale violet and a little floral, thanks to crème de violette. It fell out of fashion for most of the 20th century simply because that liqueur got hard to find on shelves."},
   {id:"southside", name:"Southside", category:"Gin", glass:"Coupe",
     ingredients:[["gin","2 oz"],["lime-juice","0.75 oz"],["simple-syrup","0.75 oz"]],
     garnish:"Mint sprig",
-    steps:["Shake gin, lime juice, and simple syrup with a few mint leaves, hard, with ice.","Strain into a chilled coupe.","Garnish with a mint sprig."]},
+    steps:["Shake gin, lime juice, and simple syrup with a few mint leaves, hard, with ice.","Strain into a chilled coupe.","Garnish with a mint sprig."],
+    lore:"A Prohibition-era Chicago favorite — the story goes it helped distinguish the smoother bootleg gin on the South Side from the rougher stuff being poured uptown."},
   {id:"clover-club", name:"Clover Club", category:"Gin", glass:"Coupe",
     ingredients:[["gin","2 oz"],["lemon-juice","0.75 oz"],["raspberry-syrup","0.5 oz"],["egg-white","0.5 oz"]],
     garnish:"Raspberry",
-    steps:["Dry-shake gin, lemon juice, raspberry syrup, and egg white with no ice to build the foam.","Add ice and shake hard again.","Strain into a chilled coupe and garnish with a raspberry."]},
+    steps:["Dry-shake gin, lemon juice, raspberry syrup, and egg white with no ice to build the foam.","Add ice and shake hard again.","Strain into a chilled coupe and garnish with a raspberry."],
+    lore:"Named for a Philadelphia gentlemen's club of journalists and politicians who, it turns out, had no issue drinking something pink, frothy, and a little bit fancy."},
 
   {id:"daiquiri", name:"Daiquiri", category:"Rum", glass:"Coupe",
     ingredients:[["white-rum","2 oz"],["lime-juice","1 oz"],["simple-syrup","3/4 oz"]],
     garnish:"Lime wheel",
-    steps:["Shake all ingredients hard with ice.","Strain into a chilled coupe.","Garnish with a lime wheel."]},
+    steps:["Shake all ingredients hard with ice.","Strain into a chilled coupe.","Garnish with a lime wheel."],
+    lore:"Named for a Cuban town, and popular poolside long before the blended, syrupy version took over its reputation. Done properly, it's just rum, lime, and sugar — sharp and clean."},
   {id:"mojito", name:"Mojito", category:"Rum", glass:"Collins",
     ingredients:[["white-rum","2 oz"],["lime-juice","3/4 oz"],["simple-syrup","3/4 oz"],["soda-water","top"]],
     garnish:"Mint sprig",
-    steps:["Gently muddle mint with simple syrup and lime juice in a collins glass.","Add rum and fill with ice.","Top with soda water and garnish with mint."]},
+    steps:["Gently muddle mint with simple syrup and lime juice in a collins glass.","Add rum and fill with ice.","Top with soda water and garnish with mint."],
+    lore:"Havana's signature drink, likely descended from a rougher 19th-century sugarcane-and-mint tonic sailors drank. Hemingway's fondness for it helped carry the drink well past Cuba's shores."},
   {id:"darkstormy", name:"Dark 'n' Stormy", category:"Rum", glass:"Collins",
     ingredients:[["dark-rum","2 oz"],["ginger-beer","top"]],
     garnish:"Lime wheel",
-    steps:["Pour rum over ice in a collins glass.","Top with ginger beer.","Garnish with a lime wheel."]},
+    steps:["Pour rum over ice in a collins glass.","Top with ginger beer.","Garnish with a lime wheel."],
+    lore:"Bermuda's national drink, and one of the rare cocktails with a legally protected name — on the island, it has to be made with Gosling's rum to earn the title."},
   {id:"pina-colada", name:"Piña Colada", category:"Rum", glass:"Hurricane",
     ingredients:[["white-rum","2 oz"],["coconut-cream","1 oz"],["pineapple-juice","3 oz"]],
     garnish:"Cherry",
-    steps:["Blend or shake all ingredients hard with ice until smooth.","Pour into a hurricane glass.","Garnish with a cherry or pineapple wedge."]},
+    steps:["Blend or shake all ingredients hard with ice until smooth.","Pour into a hurricane glass.","Garnish with a cherry or pineapple wedge."],
+    lore:"Puerto Rico's official drink since 1978, and a pretty direct answer to the question of what to do with all that fresh pineapple and coconut cream."},
   {id:"hemingway", name:"Hemingway Daiquiri", category:"Rum", glass:"Coupe",
     ingredients:[["white-rum","2 oz"],["maraschino-liqueur","0.5 oz"],["grapefruit-juice","0.75 oz"],["lime-juice","0.5 oz"]],
     garnish:"None",
-    steps:["Shake all ingredients hard with ice.","Strain into a chilled coupe."]},
+    steps:["Shake all ingredients hard with ice.","Strain into a chilled coupe."],
+    lore:"Created for the author at Havana's El Floridita, cut with grapefruit and maraschino because he reportedly preferred his drinks without added sugar."},
   {id:"jungle-bird", name:"Jungle Bird", category:"Rum", glass:"Rocks",
     ingredients:[["dark-rum","1.5 oz"],["campari","0.75 oz"],["pineapple-juice","1.5 oz"],["lime-juice","0.5 oz"],["simple-syrup","0.5 oz"]],
     garnish:"Pineapple wedge",
-    steps:["Shake all ingredients hard with ice.","Strain into a rocks glass over fresh ice.","Garnish with a pineapple wedge."]},
+    steps:["Shake all ingredients hard with ice.","Strain into a rocks glass over fresh ice.","Garnish with a pineapple wedge."],
+    lore:"Invented for the Kuala Lumpur Hilton's rooftop bar in the 1970s, then quietly forgotten for twenty years until tiki revivalists tracked the recipe back down."},
   {id:"mai-tai", name:"Mai Tai", category:"Rum", glass:"Hurricane",
     ingredients:[["dark-rum","1.5 oz"],["triple-sec","0.5 oz"],["orgeat","0.5 oz"],["lime-juice","0.75 oz"],["simple-syrup","0.25 oz"]],
     garnish:"Mint sprig & lime wheel",
-    steps:["Shake all ingredients hard with ice.","Pour unstrained into a hurricane or rocks glass over crushed ice.","Garnish with mint and a lime wheel."]},
+    steps:["Shake all ingredients hard with ice.","Pour unstrained into a hurricane or rocks glass over crushed ice.","Garnish with mint and a lime wheel."],
+    lore:"Trader Vic's 1944 tiki-bar centerpiece. His own account has a friend taking one sip and saying “mai tai roa ae” — Tahitian for “out of this world.”"},
 
   {id:"margarita", name:"Margarita", category:"Tequila & Mezcal", glass:"Rocks",
     ingredients:[["blanco-tequila","2 oz"],["triple-sec","1 oz"],["lime-juice","1 oz"]],
     garnish:"Lime wheel, salt rim optional",
-    steps:["Shake all ingredients with ice.","Strain into a rocks glass over ice (salt rim optional).","Garnish with a lime wheel."]},
+    steps:["Shake all ingredients with ice.","Strain into a rocks glass over ice (salt rim optional).","Garnish with a lime wheel."],
+    lore:"The most contested origin story in this whole book, with several bartenders on both sides of the border claiming it, all sometime in the 1930s–40s. What's certain: it's the best-selling cocktail in America today."},
   {id:"paloma", name:"Paloma", category:"Tequila & Mezcal", glass:"Collins",
     ingredients:[["blanco-tequila","2 oz"],["grapefruit-juice","1 oz"],["lime-juice","0.5 oz"],["simple-syrup","0.25 oz"],["soda-water","top"]],
     garnish:"Lime wheel",
-    steps:["Build tequila, grapefruit juice, lime juice, and simple syrup in a salt-rimmed collins glass with ice.","Top with soda water and stir gently.","Garnish with a lime wheel."]},
+    steps:["Build tequila, grapefruit juice, lime juice, and simple syrup in a salt-rimmed collins glass with ice.","Top with soda water and stir gently.","Garnish with a lime wheel."],
+    lore:"Mexico's actual best-selling tequila drink, even though the Margarita gets all the attention abroad. Grapefruit soda and salt — nothing about it is fussy."},
   {id:"tequila-sunrise", name:"Tequila Sunrise", category:"Tequila & Mezcal", glass:"Collins",
     ingredients:[["blanco-tequila","2 oz"],["orange-juice","4 oz"],["grenadine","0.5 oz"]],
     garnish:"Orange wheel",
-    steps:["Pour tequila and orange juice into a collins glass over ice.","Slowly pour grenadine down the side so it settles at the bottom.","Garnish with an orange wheel \u2014 don't stir."]},
+    steps:["Pour tequila and orange juice into a collins glass over ice.","Slowly pour grenadine down the side so it settles at the bottom.","Garnish with an orange wheel \u2014 don't stir."],
+    lore:"Got a career boost when the Rolling Stones were reportedly drinking them on their 1972 tour, cementing the sunset-in-a-glass look for a whole generation."},
   {id:"mezcal-negroni", name:"Mezcal Negroni", category:"Tequila & Mezcal", glass:"Rocks",
     ingredients:[["mezcal","1 oz"],["campari","1 oz"],["sweet-vermouth","1 oz"]],
     garnish:"Orange peel",
-    steps:["Stir all ingredients with ice.","Strain into a rocks glass over fresh ice.","Garnish with an orange peel."]},
+    steps:["Stir all ingredients with ice.","Strain into a rocks glass over fresh ice.","Garnish with an orange peel."],
+    lore:"A smoky modern riff on the Florence original, swapping in mezcal for drinkers who wanted a little campfire smoke underneath the bitterness."},
   {id:"el-diablo", name:"El Diablo", category:"Tequila & Mezcal", glass:"Collins",
     ingredients:[["blanco-tequila","1.5 oz"],["creme-de-cassis","0.5 oz"],["lime-juice","0.5 oz"],["ginger-beer","top"]],
     garnish:"Lime wheel",
-    steps:["Build tequila, crème de cassis, and lime juice in a collins glass with ice.","Top with ginger beer and stir gently.","Garnish with a lime wheel."]},
+    steps:["Build tequila, crème de cassis, and lime juice in a collins glass with ice.","Top with ginger beer and stir gently.","Garnish with a lime wheel."],
+    lore:"Another Trader Vic invention, mixing tequila with the same crème de cassis and ginger beer he already had on hand behind his tiki bar."},
 
   {id:"cosmopolitan", name:"Cosmopolitan", category:"Vodka", glass:"Martini",
     ingredients:[["vodka","1.5 oz"],["triple-sec","0.5 oz"],["lime-juice","0.5 oz"],["cranberry-juice","0.5 oz"]],
     garnish:"Lime wheel",
-    steps:["Shake all ingredients hard with ice.","Strain into a chilled martini glass.","Garnish with a lime wheel."]},
+    steps:["Shake all ingredients hard with ice.","Strain into a chilled martini glass.","Garnish with a lime wheel."],
+    lore:"The unofficial drink of late-90s television, though bartenders were quietly making versions of it a decade earlier. Vodka's answer to the Margarita's tartness."},
   {id:"moscow-mule", name:"Moscow Mule", category:"Vodka", glass:"Mule Mug",
     ingredients:[["vodka","2 oz"],["lime-juice","0.5 oz"],["ginger-beer","top"]],
     garnish:"Lime wheel",
-    steps:["Build vodka and lime juice in a mule mug or collins glass over ice.","Top with ginger beer and stir gently.","Garnish with a lime wheel."]},
+    steps:["Build vodka and lime juice in a mule mug or collins glass over ice.","Top with ginger beer and stir gently.","Garnish with a lime wheel."],
+    lore:"Invented in 1940s Los Angeles to help move surplus vodka and ginger beer that weren't selling on their own. The copper mug was a marketing gimmick that outlived the marketing."},
   {id:"vodka-martini", name:"Vodka Martini", category:"Vodka", glass:"Martini",
     ingredients:[["vodka","2.5 oz"],["dry-vermouth","0.5 oz"]],
     garnish:"Olive or lemon twist",
-    steps:["Stir vodka and dry vermouth with plenty of ice until very cold.","Strain into a chilled martini glass.","Garnish with an olive or lemon twist."]},
+    steps:["Stir vodka and dry vermouth with plenty of ice until very cold.","Strain into a chilled martini glass.","Garnish with an olive or lemon twist."],
+    lore:"The order of choice for drinkers — and one famous fictional spy — who found gin too assertive. Purists still maintain it's a different drink wearing the Martini's name."},
   {id:"white-russian", name:"White Russian", category:"Vodka", glass:"Rocks",
     ingredients:[["vodka","2 oz"],["coffee-liqueur","1 oz"],["cream","1 oz"]],
     garnish:"None",
-    steps:["Build vodka and coffee liqueur over ice in a rocks glass.","Float the cream on top.","Stir gently just before drinking."]},
+    steps:["Build vodka and coffee liqueur over ice in a rocks glass.","Float the cream on top.","Stir gently just before drinking."],
+    lore:"Named for its vaguely Soviet-coded ingredients rather than any real Russian origin, and mostly forgotten until The Big Lebowski gave it a second life in 1998."},
   {id:"espresso-martini", name:"Espresso Martini", category:"Vodka", glass:"Martini",
     ingredients:[["vodka","1.5 oz"],["coffee-liqueur","1 oz"],["espresso","1 oz"],["simple-syrup","0.25 oz"]],
     garnish:"Coffee beans",
-    steps:["Shake all ingredients hard with ice until well chilled and foamy.","Strain into a chilled martini glass.","Garnish with a few coffee beans."]},
+    steps:["Shake all ingredients hard with ice until well chilled and foamy.","Strain into a chilled martini glass.","Garnish with a few coffee beans."],
+    lore:"London, 1980s: a customer reportedly asked bartender Dick Bradsell for a drink that would wake her up and then get her properly drunk. He obliged."},
 
   {id:"sidecar", name:"Sidecar", category:"Brandy & Cognac", glass:"Coupe",
     ingredients:[["cognac","2 oz"],["triple-sec","0.75 oz"],["lemon-juice","0.75 oz"]],
     garnish:"Orange twist, sugar rim optional",
-    steps:["Shake all ingredients with ice.","Strain into a coupe (sugar rim optional).","Garnish with an orange twist."]},
+    steps:["Shake all ingredients with ice.","Strain into a coupe (sugar rim optional).","Garnish with an orange twist."],
+    lore:"Said to date to WWI-era Paris, supposedly named for the motorcycle sidecar a regular arrived in one night. Equal parts strong, sour, and sweet, in careful balance."},
   {id:"brandy-alexander", name:"Brandy Alexander", category:"Brandy & Cognac", glass:"Coupe",
     ingredients:[["cognac","1.5 oz"],["creme-de-cacao","1 oz"],["cream","1 oz"]],
     garnish:"Grated nutmeg",
-    steps:["Shake all ingredients hard with ice until frothy.","Strain into a chilled coupe.","Garnish with grated nutmeg."]},
+    steps:["Shake all ingredients hard with ice until frothy.","Strain into a chilled coupe.","Garnish with grated nutmeg."],
+    lore:"A dessert cocktail through and through — more milkshake than nightcap, which is exactly why people reach for it after dinner instead of before."},
   {id:"vieux-carre", name:"Vieux Carré", category:"Brandy & Cognac", glass:"Rocks",
     ingredients:[["rye-whiskey","0.75 oz"],["cognac","0.75 oz"],["sweet-vermouth","0.75 oz"],["benedictine","0.25 oz"],["angostura-bitters","2 dash"]],
     garnish:"Lemon twist",
-    steps:["Stir all ingredients with ice until chilled.","Strain into a rocks glass over fresh ice.","Garnish with a lemon twist."]},
+    steps:["Stir all ingredients with ice until chilled.","Strain into a rocks glass over fresh ice.","Garnish with a lemon twist."],
+    lore:"New Orleans' other classic, invented at the Hotel Monteleone in the 1930s and named for the French Quarter itself."},
   {id:"between-the-sheets", name:"Between the Sheets", category:"Brandy & Cognac", glass:"Coupe",
     ingredients:[["cognac","1 oz"],["white-rum","1 oz"],["triple-sec","1 oz"],["lemon-juice","0.75 oz"]],
     garnish:"Lemon twist",
-    steps:["Shake all ingredients hard with ice.","Strain into a chilled coupe.","Garnish with a lemon twist."]},
+    steps:["Shake all ingredients hard with ice.","Strain into a chilled coupe.","Garnish with a lemon twist."],
+    lore:"A faintly scandalous, Prohibition-era cousin of the Sidecar — same shape, extra rum, and a name that promised more than the drink actually delivers."},
 
   {id:"aperol-spritz", name:"Aperol Spritz", category:"Sparkling", glass:"Wine Glass",
     ingredients:[["aperol","3 oz"],["sparkling-wine","3 oz"],["soda-water","splash"]],
     garnish:"Orange wheel",
-    steps:["Build aperol and sparkling wine over ice in a wine glass.","Top with a splash of soda water.","Garnish with an orange wheel."]},
+    steps:["Build aperol and sparkling wine over ice in a wine glass.","Top with a splash of soda water.","Garnish with an orange wheel."],
+    lore:"Northern Italy's low-key answer to daytime drinking — light, bubbly, and built to be sipped slowly through an entire long afternoon."},
   {id:"champagne-cocktail", name:"Champagne Cocktail", category:"Sparkling", glass:"Flute",
     ingredients:[["sparkling-wine","5 oz"],["angostura-bitters","1 dash"],["simple-syrup","0.25 oz"]],
     garnish:"Lemon twist",
-    steps:["Add simple syrup and bitters to a champagne flute.","Top slowly with sparkling wine.","Garnish with a lemon twist."]},
+    steps:["Add simple syrup and bitters to a champagne flute.","Top slowly with sparkling wine.","Garnish with a lemon twist."],
+    lore:"One of the oldest drinks still in regular use, appearing in Jerry Thomas's 1862 bartending guide — the first cocktail book ever published."},
   {id:"kir-royale", name:"Kir Royale", category:"Sparkling", glass:"Flute",
     ingredients:[["creme-de-cassis","0.5 oz"],["sparkling-wine","top"]],
     garnish:"None",
-    steps:["Pour crème de cassis into a champagne flute.","Top slowly with sparkling wine."]},
+    steps:["Pour crème de cassis into a champagne flute.","Top slowly with sparkling wine."],
+    lore:"A dressier version of the everyday French Kir, named for a Burgundian mayor and wartime resistance figure who liked his white wine with a splash of blackcurrant."},
   {id:"bellini", name:"Bellini", category:"Sparkling", glass:"Flute",
     ingredients:[["peach-nectar","2 oz"],["sparkling-wine","4 oz"]],
     garnish:"None",
-    steps:["Pour peach nectar into a champagne flute.","Top slowly with sparkling wine and stir gently."]}
+    steps:["Pour peach nectar into a champagne flute.","Top slowly with sparkling wine and stir gently."],
+    lore:"Invented at Harry's Bar in Venice sometime in the 1930s or '40s, named for a painter because its pink hue reportedly reminded the bartender of a robe in one of his paintings."}
 ];
 
 /* ============================= STATE ============================= */
@@ -693,31 +754,59 @@ function rowHTML(c, bar){
 
 /* ============================= HOME ============================= */
 
+const homeExpanded = { fav:false, almost:false };
+
+function renderHomeSection({scrollEl, countBtn, items, bar, key, emptyHTML}){
+  const expanded = homeExpanded[key];
+  scrollEl.className = expanded ? 'grid' : 'hscroll';
+  scrollEl.innerHTML = items.length ? items.map(c=>cardHTML(c,bar)).join('') : emptyHTML;
+
+  if(countBtn){
+    if(items.length === 0){
+      countBtn.textContent = '0';
+      countBtn.classList.remove('expanded');
+      countBtn.disabled = true;
+    } else {
+      countBtn.disabled = false;
+      countBtn.textContent = expanded ? 'Show less' : `See all ${items.length}`;
+      countBtn.classList.toggle('expanded', expanded);
+    }
+  }
+}
+
 function renderHome(){
   const bar = store.bar;
   const favs = store.favs;
 
   const favList = COCKTAILS.filter(c=>favs.has(c.id));
-  document.getElementById('favCount').textContent = favList.length + (favList.length===1?' pinned':' pinned');
-  document.getElementById('favScroll').innerHTML = favList.length
-    ? favList.map(c=>cardHTML(c, bar)).join('')
-    : `<div class="empty-note">No pins yet. Open any cocktail and tap the <b>pin icon</b> to keep it here.</div>`;
+  renderHomeSection({
+    scrollEl: document.getElementById('favScroll'),
+    countBtn: document.getElementById('favCount'),
+    items: favList, bar, key:'fav',
+    emptyHTML: `<div class="empty-note">No pins yet. Open any cocktail and tap the <b>pin icon</b> to keep it here.</div>`
+  });
 
   const canMake = COCKTAILS.filter(c=>missingFor(c,bar).length===0);
   document.getElementById('canMakeSub').textContent = bar.size===0
     ? "Check off what's in your bar to see this fill up."
     : (canMake.length ? `${canMake.length} classic${canMake.length===1?'':'s'} you can pour right now.` : "Nothing fully stocked yet \u2014 check your bar tab.");
+  document.getElementById('canMakeCount').textContent = canMake.length ? `${canMake.length} ready` : '';
   document.getElementById('canMakeGrid').innerHTML = canMake.length
     ? canMake.map(c=>cardHTML(c,bar)).join('')
     : `<div class="empty-note" style="grid-column:1/-1;">Add ingredients in <b>My Bar</b> and this list fills in automatically.</div>`;
 
   const almost = COCKTAILS.filter(c=>missingFor(c,bar).length===1);
-  document.getElementById('almostCount').textContent = almost.length + " drink" + (almost.length===1?"":"s");
-  document.getElementById('almostScroll').innerHTML = almost.length
-    ? almost.map(c=>cardHTML(c,bar)).join('')
-    : `<div class="empty-note">Nothing's one bottle away right now.</div>`;
+  renderHomeSection({
+    scrollEl: document.getElementById('almostScroll'),
+    countBtn: document.getElementById('almostCount'),
+    items: almost, bar, key:'almost',
+    emptyHTML: `<div class="empty-note">Nothing's one bottle away right now.</div>`
+  });
 
   bindCardEvents(document.getElementById('view-home'));
+
+  document.getElementById('favCount').onclick = ()=>{ homeExpanded.fav = !homeExpanded.fav; renderHome(); };
+  document.getElementById('almostCount').onclick = ()=>{ homeExpanded.almost = !homeExpanded.almost; renderHome(); };
 }
 
 /* ============================= LIST ============================= */
@@ -836,6 +925,11 @@ function openSheet(id){
     <div class="steps">
       ${c.steps.map((s,i)=>`<div class="step"><span class="step-num">${i+1}</span><p>${s}</p></div>`).join('')}
     </div>
+
+    ${c.lore ? `<div class="lore">
+      <div class="lore-label">On the House &mdash; a little history</div>
+      <p>${c.lore}</p>
+    </div>` : ''}
   `;
 
   document.getElementById('sheetPinBtn').addEventListener('click', ()=>{
